@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ludo</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #23324a; --accent: #ffcc33; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Ludo game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Tap the die to roll it. If you can move more than one pawn, tap the one you want to move; raised pawns are the ones that can move. Roll a six to leave the yard. Land on an opponent to send it home, and bring all your pawns to the center with an exact roll.", "controls": [{"input": "Tap / Space", "action": "Roll the die"}, {"input": "Tap a pawn / 1 – 4", "action": "Move that pawn"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Use a six to bring out a new pawn when the board is crowded with rivals.", "Stars and starting squares are safe: rest there when an opponent is close behind.", "A pawn up to six squares behind you can capture you on its next roll.", "Keep one pawn ready near home: exact rolls are needed to finish."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

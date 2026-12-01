@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Ludo",
+  "description": "Roll the die, race your pawns around the board and send rivals back to start. Classic Ludo against computer players, free in your browser.",
+  "about": "Ludo is the family board game played around the world, from India's Pachisi to the many local versions found in every toy cupboard. Each player has pawns waiting in a coloured yard, and the goal is to move all of them around the board and into the home triangle in the middle.\n\nYou need a six to bring a pawn out onto its starting square. After that, each roll moves one of your pawns forward by the number shown. Rolling a six, capturing a pawn or bringing a pawn home gives you another roll, but three sixes in a row cost you the turn. Land exactly on an opponent's pawn and it goes back to its yard, unless it is resting on a safe square marked with a star or a starting square.\n\nPlay with four players for a lively game or with two for a duel, and choose quick games with two pawns each or the classic four. The computer players take risks and look for captures, so watch your back.",
+  "howToPlay": "Tap the die to roll it. If you can move more than one pawn, tap the one you want to move; raised pawns are the ones that can move. Roll a six to leave the yard. Land on an opponent to send it home, and bring all your pawns to the center with an exact roll.",
+  "controls": [
+    {
+      "input": "Tap / Space",
+      "action": "Roll the die"
+    },
+    {
+      "input": "Tap a pawn / 1 – 4",
+      "action": "Move that pawn"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "Use a six to bring out a new pawn when the board is crowded with rivals.",
+    "Stars and starting squares are safe: rest there when an opponent is close behind.",
+    "A pawn up to six squares behind you can capture you on its next roll.",
+    "Keep one pawn ready near home: exact rolls are needed to finish."
+  ],
+  "faq": [
+    {
+      "question": "Is Ludo free to play?",
+      "answer": "Yes. Ludo is free and runs in your browser with no download or account."
+    },
+    {
+      "question": "When do I get another roll?",
+      "answer": "After rolling a six, capturing an opponent's pawn or bringing one of your pawns home. Three sixes in a row end your turn."
+    },
+    {
+      "question": "Which squares are safe?",
+      "answer": "The four coloured starting squares and the four squares marked with a star. Pawns there cannot be captured."
+    }
+  ],
+  "category": "Board",
+  "tags": [
+    "ludo",
+    "board game",
+    "dice",
+    "family",
+    "pachisi"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}
