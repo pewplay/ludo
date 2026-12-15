@@ -728,6 +728,68 @@
   }
 
   /* ---------- online: host arbitrates die and moves (turn-based) ---------- */
+  /* Firebase RTDB deletes null and empty arrays/objects and stores
+     arrays as numeric-keyed objects: movable/finished/captured come
+     back missing when empty. Normalize every received snapshot. */
+  function asArray(v) {
+    if (Array.isArray(v)) return v.slice();
+    if (v && typeof v === 'object') {
+      var out = [];
+      Object.keys(v).forEach(function (k) {
+        var i = +k;
+        if (i >= 0 && Math.floor(i) === i) out[i] = v[k];
+      });
+      return out;
+    }
+    return [];
+  }
+  function asNum(v, dflt) { return typeof v === 'number' && isFinite(v) ? v : dflt; }
+  function normalizeSnapshot(snap) {
+    var seats = asArray(snap.seats).map(function (id) { return clamp(asNum(id, 0) | 0, 0, 3); });
+    if (seats.length !== 2 && seats.length !== 4) seats = [0, 2];
+    var rows = asArray(snap.pawns).map(function (row) {
+      return asArray(row).map(function (p) { return clamp(asNum(p, -1) | 0, -1, 56); });
+    });
+    var n = 2;
+    rows.forEach(function (row) { if (row.length > n) n = row.length; });
+    var pawns = seats.map(function (_, k) {
+      var row = rows[k] || [], out = [];
+      for (var j = 0; j < n; j++) out.push(j < row.length ? row[j] : -1);
+      return out;
+    });
+    var last = snap.last && typeof snap.last === 'object' ? snap.last : { kind: 'start' };
+    var animIn = snap.anim && typeof snap.anim === 'object' ? snap.anim : null;
+    return {
+      seq: asNum(snap.seq, 0),
+      hostSeat: snap.hostSeat === 2 ? 2 : 0,
+      seats: seats, pawns: pawns,
+      turn: clamp(asNum(snap.turn, 0) | 0, 0, seats.length - 1),
+      dice: clamp(asNum(snap.dice, 1) | 0, 1, 6),
+      phase: ['roll', 'rolling', 'move', 'anim', 'over'].indexOf(snap.phase) >= 0
+        ? snap.phase : 'roll',
+      sixes: clamp(asNum(snap.sixes, 0) | 0, 0, 3),
+      movable: asArray(snap.movable).map(function (j) { return asNum(j, -1) | 0; })
+        .filter(function (j) { return j >= 0 && j < n; }),
+      finished: asArray(snap.finished).map(function (k) { return asNum(k, -1) | 0; })
+        .filter(function (k) { return k >= 0 && k < seats.length; }),
+      last: {
+        kind: typeof last.kind === 'string' ? last.kind : 'start',
+        k: clamp(asNum(last.k, 0) | 0, 0, seats.length - 1),
+        dice: clamp(asNum(last.dice, 1) | 0, 1, 6),
+        captured: asArray(last.captured).map(function (o) { return asNum(o, -1) | 0; })
+          .filter(function (o) { return o >= 0 && o < seats.length; }),
+        home: !!last.home, bonus: !!last.bonus
+      },
+      over: !!snap.over,
+      anim: animIn ? {
+        k: clamp(asNum(animIn.k, 0) | 0, 0, seats.length - 1),
+        j: clamp(asNum(animIn.j, 0) | 0, 0, n - 1),
+        from: clamp(asNum(animIn.from, -1) | 0, -1, 56),
+        to: clamp(asNum(animIn.to, -1) | 0, -1, 56),
+        id: asNum(animIn.id, 0)
+      } : null
+    };
+  }
   function snapshot() {
     return {
       seq: ++stateSeq, hostSeat: hostSeat,
@@ -747,8 +809,10 @@
       if (S.seats[S.turn] === guestId) doMove(S.turn, m.j);  // validates pawn
     } else if (m.k === 'again') { againPeer = true; checkRematch(); }
   }
-  function applySnapshot(snap) {
-    if (!snap || snap.seq <= appliedSeq) return;
+  function applySnapshot(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var snap = normalizeSnapshot(raw);
+    if (snap.seq <= appliedSeq) return;
     if (room && room.isHost) { appliedSeq = snap.seq; return; }
     var wasOver = G && G.over;
     var prevLast = G && G.last ? JSON.stringify(G.last) : '';
