@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#23324a">
+  <meta name="theme-color" content="#8a5a33">
   <title>Ludo</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
@@ -19,13 +19,14 @@
         <rect x="24" y="86" width="52" height="8" rx="4"/>
       </symbol>
       <symbol id="i-board" viewBox="0 0 100 100">
-        <rect x="2" y="2" width="96" height="96" rx="14" fill="#f6eedb"/>
-        <rect x="8" y="8" width="36" height="36" rx="7" fill="#2fa35a"/>
-        <rect x="56" y="8" width="36" height="36" rx="7" fill="#e9b824"/>
-        <rect x="8" y="56" width="36" height="36" rx="7" fill="#e2453c"/>
-        <rect x="56" y="56" width="36" height="36" rx="7" fill="#2f72d6"/>
-        <circle cx="26" cy="26" r="8" fill="#fbf6ea"/><circle cx="74" cy="26" r="8" fill="#fbf6ea"/>
-        <circle cx="26" cy="74" r="8" fill="#fbf6ea"/><circle cx="74" cy="74" r="8" fill="#fbf6ea"/>
+        <rect x="2" y="2" width="96" height="96" rx="14" fill="#8a5a33"/>
+        <rect x="7" y="7" width="86" height="86" rx="10" fill="#f6eedb"/>
+        <rect x="12" y="12" width="32" height="32" rx="6" fill="#2fa35a"/>
+        <rect x="56" y="12" width="32" height="32" rx="6" fill="#e9b824"/>
+        <rect x="12" y="56" width="32" height="32" rx="6" fill="#e2453c"/>
+        <rect x="56" y="56" width="32" height="32" rx="6" fill="#2f72d6"/>
+        <circle cx="28" cy="28" r="7" fill="#fbf6ea"/><circle cx="72" cy="28" r="7" fill="#fbf6ea"/>
+        <circle cx="28" cy="72" r="7" fill="#fbf6ea"/><circle cx="72" cy="72" r="7" fill="#fbf6ea"/>
         <path d="M44 44h12v12H44z" fill="#fff"/>
         <use href="#i-pawn" x="38" y="34" width="24" height="24" fill="#e2453c"/>
       </symbol>
@@ -33,10 +34,17 @@
   </svg>
 
   <main id="app">
-    <div id="hud" class="hidden" aria-live="polite">
-      <span id="hud-turn" class="chip turn"></span>
-      <span id="hud-home" class="chip"></span>
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-mode-name">vs Computer</div>
+      <div class="mode-sub" id="hud-mode-sub">4 players · Quick</div>
     </div>
+
+    <div id="scoreboard" class="hidden">
+      <div id="hud-home" aria-label="Pawns home"></div>
+      <div class="sb-mid"><span class="sb-rule">PAWNS HOME</span><span id="hud-turn" aria-live="polite"></span></div>
+    </div>
+
+    <div id="ping" class="hidden"><span class="dot">●</span> <span id="ping-ms">– ms</span></div>
 
     <section id="stage" class="hidden" aria-label="Ludo board">
       <div id="board-wrap">
@@ -58,7 +66,10 @@
     </section>
 
     <div class="topbar">
-      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn game-only" type="button" aria-label="Pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
       </button>
       <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
@@ -72,55 +83,47 @@
           <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-board"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Ludo</h1>
-            <p class="pp-start-lead">Roll a six to leave the yard, race around the board and land on rivals to send them home.</p>
+            <p class="pp-start-lead">Roll a six to leave the yard, race around the board and land on rivals to send them home. Tap the die or Roll, then tap a raised pawn; pawns home sit top-centre and the red button top-right is fullscreen.</p>
           </div>
         </header>
+        <div id="settings-row">
+          <span class="set-group">
+            <span class="pp-label" id="players-label">Players</span>
+            <span class="pp-seg" role="group" aria-labelledby="players-label">
+              <button class="seg-btn ply" type="button" data-players="0">4 players</button>
+              <button class="seg-btn ply" type="button" data-players="1">2 players</button>
+            </span>
+          </span>
+          <span class="set-group">
+            <span class="pp-label" id="pawns-label">Pawns each</span>
+            <span class="pp-seg" role="group" aria-labelledby="pawns-label">
+              <button class="seg-btn tok" type="button" data-tokens="0">Quick · 2 pawns</button>
+              <button class="seg-btn tok" type="button" data-tokens="1">Classic · 4</button>
+            </span>
+          </span>
+        </div>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#23324a"/><rect x="34" y="6" width="78" height="78" rx="9" fill="#f6eedb"/><rect x="40" y="12" width="30" height="30" rx="6" fill="#2fa35a"/><rect x="76" y="12" width="30" height="30" rx="6" fill="#e9b824"/><rect x="40" y="48" width="30" height="30" rx="6" fill="#e2453c"/><rect x="76" y="48" width="30" height="30" rx="6" fill="#2f72d6"/><use href="#i-pawn" x="46" y="50" width="20" height="20" fill="#fbf6ea"/><rect x="118" y="48" width="34" height="34" rx="8" fill="#fff"/><circle cx="127" cy="57" r="3.4" fill="#23324a"/><circle cx="143" cy="57" r="3.4" fill="#23324a"/><circle cx="127" cy="73" r="3.4" fill="#23324a"/><circle cx="143" cy="73" r="3.4" fill="#23324a"/><circle cx="135" cy="65" r="3.4" fill="#e2453c"/><rect x="8" y="8" width="34" height="16" rx="8" fill="#16223a"/><text x="25" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CPU</text></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#a97c50"/><rect x="34" y="6" width="78" height="78" rx="9" fill="#8a5a33"/><rect x="38" y="10" width="70" height="70" rx="7" fill="#f6eedb"/><rect x="43" y="15" width="26" height="26" rx="5" fill="#2fa35a"/><rect x="77" y="15" width="26" height="26" rx="5" fill="#e9b824"/><rect x="43" y="49" width="26" height="26" rx="5" fill="#e2453c"/><rect x="77" y="49" width="26" height="26" rx="5" fill="#2f72d6"/><use href="#i-pawn" x="48" y="51" width="18" height="18" fill="#fbf6ea"/><rect x="118" y="48" width="34" height="34" rx="8" fill="#fff"/><circle cx="127" cy="57" r="3.4" fill="#3a2a18"/><circle cx="143" cy="57" r="3.4" fill="#3a2a18"/><circle cx="127" cy="73" r="3.4" fill="#3a2a18"/><circle cx="143" cy="73" r="3.4" fill="#3a2a18"/><circle cx="135" cy="65" r="3.4" fill="#e2453c"/><rect x="8" y="8" width="34" height="16" rx="8" fill="#3a2a18"/><text x="25" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CPU</text></svg>
             <h2 class="pp-mode-title">vs Computer</h2>
-            <p class="pp-mode-text">You are red. Race the computer pawns to the center.</p>
+            <p class="pp-mode-text">You are red ●. Race the computer pawns to the centre; Sharp rescues pawns in danger.</p>
             <div class="pp-seg" role="group" aria-label="Computer level">
               <button class="seg-btn lvl" type="button" data-level="0">Easy</button>
               <button class="seg-btn lvl" type="button" data-level="1">Normal</button>
               <button class="seg-btn lvl" type="button" data-level="2">Sharp</button>
             </div>
-            <div class="pp-seg" role="group" aria-label="Players">
-              <button class="seg-btn ply" type="button" data-players="0">4 players</button>
-              <button class="seg-btn ply" type="button" data-players="1">2 players</button>
-            </div>
-            <div class="pp-seg" role="group" aria-label="Pawns each">
-              <button class="seg-btn tok" type="button" data-tokens="0">Quick · 2 pawns</button>
-              <button class="seg-btn tok" type="button" data-tokens="1">Classic · 4</button>
-            </div>
             <button id="btn-cpu" class="pp-btn primary" type="button">Play</button>
           </article>
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#23324a"/><rect x="41" y="6" width="78" height="78" rx="9" fill="#f6eedb"/><rect x="47" y="12" width="30" height="30" rx="6" fill="#2fa35a"/><rect x="83" y="12" width="30" height="30" rx="6" fill="#e9b824"/><rect x="47" y="48" width="30" height="30" rx="6" fill="#e2453c"/><rect x="83" y="48" width="30" height="30" rx="6" fill="#2f72d6"/><use href="#i-pawn" x="52" y="50" width="20" height="20" fill="#fbf6ea"/><use href="#i-pawn" x="88" y="14" width="20" height="20" fill="#fbf6ea"/><circle cx="24" cy="78" r="9" fill="#e2453c"/><text x="24" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#fff">1</text><rect x="127" y="69" width="18" height="18" rx="4" fill="#e9b824"/><text x="136" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#3a2c00">2</text></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#a97c50"/><rect x="41" y="6" width="78" height="78" rx="9" fill="#8a5a33"/><rect x="45" y="10" width="70" height="70" rx="7" fill="#f6eedb"/><rect x="50" y="15" width="26" height="26" rx="5" fill="#2fa35a"/><rect x="84" y="15" width="26" height="26" rx="5" fill="#e9b824"/><rect x="50" y="49" width="26" height="26" rx="5" fill="#e2453c"/><rect x="84" y="49" width="26" height="26" rx="5" fill="#2f72d6"/><use href="#i-pawn" x="55" y="51" width="18" height="18" fill="#fbf6ea"/><use href="#i-pawn" x="89" y="17" width="18" height="18" fill="#fbf6ea"/><circle cx="24" cy="78" r="9" fill="#e2453c"/><text x="24" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#fff">1</text><rect x="127" y="69" width="18" height="18" rx="4" fill="#e9b824"/><text x="136" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#3a2c00">2</text></svg>
             <h2 class="pp-mode-title">2 players</h2>
-            <p class="pp-mode-text">Red against yellow on this device; computer pawns fill a four-player board.</p>
-            <div class="pp-seg" role="group" aria-label="Players">
-              <button class="seg-btn ply" type="button" data-players="0">4 players</button>
-              <button class="seg-btn ply" type="button" data-players="1">2 players</button>
-            </div>
-            <div class="pp-seg" role="group" aria-label="Pawns each">
-              <button class="seg-btn tok" type="button" data-tokens="0">Quick · 2 pawns</button>
-              <button class="seg-btn tok" type="button" data-tokens="1">Classic · 4</button>
-            </div>
+            <p class="pp-mode-text">Red ● against yellow ▲ on this device; on a four-player board the computer fills green and blue.</p>
             <button id="btn-duo" class="pp-btn primary" type="button">Play</button>
           </article>
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#23324a"/><rect x="41" y="14" width="78" height="78" rx="9" fill="#f6eedb"/><rect x="47" y="20" width="30" height="30" rx="6" fill="#2fa35a"/><rect x="83" y="20" width="30" height="30" rx="6" fill="#e9b824"/><rect x="47" y="56" width="30" height="30" rx="6" fill="#e2453c"/><rect x="83" y="56" width="30" height="30" rx="6" fill="#2f72d6"/><use href="#i-pawn" x="70" y="42" width="22" height="22" fill="#e2453c"/><path d="M64 14a22 22 0 0 1 32 0M70 20a13 13 0 0 1 20 0" fill="none" stroke="#ffcc33" stroke-width="3" stroke-linecap="round"/></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#a97c50"/><rect x="41" y="14" width="78" height="78" rx="9" fill="#8a5a33"/><rect x="45" y="18" width="70" height="70" rx="7" fill="#f6eedb"/><rect x="50" y="23" width="26" height="26" rx="5" fill="#2fa35a"/><rect x="84" y="23" width="26" height="26" rx="5" fill="#e9b824"/><rect x="50" y="57" width="26" height="26" rx="5" fill="#e2453c"/><rect x="84" y="57" width="26" height="26" rx="5" fill="#2f72d6"/><use href="#i-pawn" x="70" y="42" width="22" height="22" fill="#e2453c"/><path d="M64 14a22 22 0 0 1 32 0M70 20a13 13 0 0 1 20 0" fill="none" stroke="#f7ead2" stroke-width="3" stroke-linecap="round"/></svg>
             <h2 class="pp-mode-title">Online</h2>
-            <p class="pp-mode-text">Play a friend with a code, or a quick match. Red against yellow, host rolls the die.</p>
-            <div class="pp-seg" role="group" aria-label="Players">
-              <button class="seg-btn ply" type="button" data-players="0">4 players</button>
-              <button class="seg-btn ply" type="button" data-players="1">2 players</button>
-            </div>
-            <div class="pp-seg" role="group" aria-label="Pawns each">
-              <button class="seg-btn tok" type="button" data-tokens="0">Quick · 2 pawns</button>
-              <button class="seg-btn tok" type="button" data-tokens="1">Classic · 4</button>
-            </div>
+            <p class="pp-mode-text">Play a friend with a code, or a quick match. Red against yellow, host rolls the die, ping sits bottom-left.</p>
             <button id="btn-online" class="pp-btn primary" type="button">Play online</button>
           </article>
         </div>
