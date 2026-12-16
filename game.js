@@ -16,7 +16,12 @@
    yellow). Ludo is turn-based, so there is no pewplay-net.js /
    latency rule 4a and no lag-test: the host arbitrates the die
    and every move, the guest sends only intentions (roll / move
-   this pawn) and the host broadcasts the public board. */
+   this pawn) and the host broadcasts the public board.
+   Zero-bar HUD on a warm wooden table: mode top-left, big
+   pawns-home scoreboard top-centre, red fullscreen + pause/sound
+   top-right (also in the menu), mini ping bottom-left (online
+   only, ping/pong messages), die and pawn buttons on a scorecard
+   beside the board. Touch is direct: tap the die, tap a pawn. */
 (function () {
   'use strict';
   var GAME_ID = 'ludo';
@@ -98,9 +103,13 @@
 
   /* ---------- DOM ---------- */
   function $(id) { return document.getElementById(id); }
-  var startEl = $('start'), stageEl = $('stage'), hudEl = $('hud');
+  var startEl = $('start'), stageEl = $('stage');
+  var hudModeEl = $('hud-mode'), scoreEl = $('scoreboard');
+  var pingEl = $('ping'), pingMs = $('ping-ms'), btnFs = $('btn-fullscreen');
   var overlayEl = $('overlay'), resultEl = $('result'), hintEl = $('hint');
   var hudTurn = $('hud-turn'), hudHome = $('hud-home'), recordEl = $('record');
+  var hudModeName = $('hud-mode-name'), hudModeSub = $('hud-mode-sub');
+  var homeSummary = '';
   var boardEl = $('board'), dieEl = $('die'), rollBtn = $('btn-roll');
   var pawnBtnsEl = $('pawn-btns');
 
@@ -114,6 +123,7 @@
   var stateSeq = 0, appliedSeq = 0, localLock = false;
   var againMe = false, againPeer = false;
   var lastPeerSeen = 0, lastPeerBeat = 0, beatTimer = 0, waitingShown = false, hiddenSince = 0;
+  var pingRtt = null, pingTimer = 0;
   var timers = [];
   function after(sec, fn) { timers.push({ t: sec, fn: fn }); }
   var S = null;   // authoritative state (cpu / duo / online host)
@@ -590,11 +600,28 @@
     var n = names(), turnId = v.seats[v.turn];
     hudTurn.textContent = v.over ? 'Game over'
       : MARKS[turnId] + ' ' + n[turnId] + (canAct() ? ' — your turn' : ' to play');
-    hudHome.textContent = v.seats.map(function (id, k) {
+    hudModeName.textContent = mode === 'cpu' ? 'vs Computer'
+      : mode === 'duo' ? '2 players' : 'Online';
+    hudModeSub.textContent =
+      (v.seats.length === 4 ? '4 players' : '2 players') + ' · ' +
+      (v.pawns[0].length === 2 ? 'Quick' : 'Classic') +
+      (mode === 'cpu' ? ' · CPU ' + ['Easy', 'Normal', 'Sharp'][level]
+        : mode === 'online' ? ' · you: ' + SEATS[mySeat].name + ' ' + MARKS[mySeat]
+        : '');
+    homeSummary = v.seats.map(function (id, k) {
       return MARKS[id] + ' ' + n[id] + ' ' +
         v.pawns[k].filter(function (p) { return p >= 56; }).length +
         '/' + v.pawns[k].length;
     }).join(' · ');
+    scoreEl.classList.toggle('seats-2', v.seats.length === 2);
+    hudHome.innerHTML = v.seats.map(function (id, k) {
+      return '<div class="sb-seat' + (!v.over && k === v.turn ? ' turn' : '') +
+        '" style="box-shadow: inset 0 6px 0 ' + SEATS[id].color + '">' +
+        '<span class="sb-name">' + MARKS[id] + ' ' + n[id] + '</span> ' +
+        '<span class="sb-count">' +
+        v.pawns[k].filter(function (p) { return p >= 56; }).length +
+        '/' + v.pawns[k].length + '</span></div>';
+    }).join('');
     resultEl.textContent = lastText();
     hintEl.textContent = hintText();
     var rolling = v.phase === 'rolling';
@@ -625,6 +652,24 @@
       pawnBtnsEl.appendChild(btn);
     });
     drawBoard(performance.now());
+  }
+
+  /* ---------- mini ping, bottom-left, online only ---------- */
+  function updatePing() {
+    var show = playing && mode === 'online' && pingRtt != null;
+    pingEl.classList.toggle('hidden', !show);
+    if (show) {
+      var ms = Math.round(pingRtt);
+      pingMs.textContent = ms + ' ms';
+      pingEl.className = ms <= 150 ? '' : ms <= 400 ? 'warn' : 'bad';
+    }
+  }
+  function pingSend(m) { if (room && !room.sendDirect(m, { reliable: true })) room.send(m.k, m); }
+  function pingReceive(m) {
+    if (!m || (m.k !== 'ping' && m.k !== 'pong')) return false;
+    if (m.k === 'ping') { pingSend({ k: 'pong', t: m.t }); return true; }
+    if (m.t) { var r = performance.now() - m.t; pingRtt = pingRtt == null ? r : pingRtt + (r - pingRtt) * 0.4; updatePing(); }
+    return true;
   }
 
   /* ---------- human input ---------- */
@@ -675,6 +720,7 @@
     if (best >= 0) humanMove(best);
   });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && fsElement()) return; // Esc exits fullscreen, no pause
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
       if (panelOpen && paused) { hidePanel(); e.preventDefault(); return; }
       if (playing && !panelOpen) { pauseGame(); e.preventDefault(); }
@@ -860,8 +906,10 @@
     stateSeq = 0; appliedSeq = 0; G = null; anim = null; waitingShown = false;
     lastPeerSeen = performance.now(); lastPeerBeat = 0; beatTimer = 0;
     store('played', (store('played') || 0) + 1);
+    document.body.classList.add('in-game');
     startEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
+    stageEl.classList.remove('hidden');
+    hudModeEl.classList.remove('hidden'); scoreEl.classList.remove('hidden');
     hidePanel();
     if (r.isHost) {
       resetGame();
@@ -875,6 +923,7 @@
       lastPeerSeen = performance.now();
       var d = m.d || m;
       if (!d.k && m.type) d = { k: m.type, j: d.j };
+      if (pingReceive(d)) return;
       hostReceive(d);
     }
     r.on('event', onMsg);
@@ -894,6 +943,7 @@
     showPanel('Online', 'Game over', text, 'Main menu', openMenu, 'Main menu', openMenu);
   }
   function leaveOnline() {
+    pingRtt = null; updatePing();
     if (room) { var r = room; room = null; try { r.leave(); } catch (e) {} }
   }
 
@@ -903,8 +953,10 @@
     mode = m; playing = true; paused = false; counted = false; timers = [];
     hostSeat = 0; mySeat = 0;
     store('played', (store('played') || 0) + 1);
+    document.body.classList.add('in-game');
     startEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
+    stageEl.classList.remove('hidden');
+    hudModeEl.classList.remove('hidden'); scoreEl.classList.remove('hidden');
     hidePanel();
     resetGame();
     render(); advance();
@@ -913,7 +965,9 @@
     leaveOnline();
     playing = false; paused = false; timers = []; anim = null;
     hidePanel();
-    stageEl.classList.add('hidden'); hudEl.classList.add('hidden');
+    document.body.classList.remove('in-game');
+    stageEl.classList.add('hidden');
+    hudModeEl.classList.add('hidden'); scoreEl.classList.add('hidden');
     startEl.classList.remove('hidden');
     updateRecord();
   }
@@ -925,7 +979,7 @@
         'Resume', hidePanel, 'Leave game', openMenu);
     } else {
       paused = true;
-      showPanel('Paused', 'Ludo', hudHome.textContent + '.',
+      showPanel('Paused', 'Ludo', homeSummary + '.',
         'Resume', hidePanel, 'Main menu', openMenu);
     }
   }
@@ -963,6 +1017,27 @@
     window.PewPlayLobby.open({ game: GAME_ID, max: 2, title: 'Play online', gameTitle: 'Ludo', onReady: startOnline, onCancel: openMenu });
   });
   $('btn-pause').addEventListener('click', function (e) { e.currentTarget.blur(); pauseGame(); });
+  /* fullscreen: red button in-game and in the menu; hidden on iPhone
+     Safari (no element fullscreen) and if a request is refused. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var el = document.documentElement, pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
   var soundBtn = $('btn-sound');
   function syncSound() {
     soundBtn.setAttribute('aria-pressed', String(!muted));
@@ -989,8 +1064,10 @@
   function demo(n) {
     playersIdx = 0; tokIdx = 0; mode = 'cpu';
     playing = true; paused = false; timers = [];
+    document.body.classList.add('in-game');
     startEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
+    stageEl.classList.remove('hidden');
+    hudModeEl.classList.remove('hidden'); scoreEl.classList.remove('hidden');
     resetGame();
     var set = { 1: [[5, 12], [-1, 2], [20, -1], [33, 7]],
                 2: [[30, 52], [40, 3], [10, 18], [44, 25]],
@@ -1044,6 +1121,8 @@
       }
     }
     if (mode === 'online' && room && playing) {
+      pingTimer -= dt;
+      if (pingTimer <= 0) { pingTimer = 2; pingSend({ k: 'ping', t: performance.now() }); }
       beatTimer -= dt;
       if (beatTimer <= 0) { beatTimer = 2; try { room.setMine({ t: Date.now() }); } catch (e) {} }
       var vv = view();

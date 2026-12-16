@@ -3,7 +3,7 @@
   "title": "Ludo",
   "description": "Roll the die, race your pawns around the board and send rivals back to start. Ludo vs computer, a friend on this device, or online.",
   "about": "Ludo is the family board game played around the world, from India's Pachisi to the many local versions found in every toy cupboard. Each player has pawns waiting in a coloured yard, and the goal is to move all of them around the board and into the home triangle in the middle.\n\nYou need a six to bring a pawn out onto its starting square. After that, each roll moves one of your pawns forward by the number shown. Rolling a six, capturing a pawn or bringing a pawn home gives you another roll, but three sixes in a row cost you the turn. Land exactly on an opponent's pawn and it goes back to its yard, unless it is resting on a safe square marked with a star or a starting square.\n\nPlay with four players for a lively game or with two for a duel, and choose quick games with two pawns each or the classic four. Face the computer at three levels, play red against yellow with a friend on the same device, or play online with a code or a quick match. The computer players take risks and look for captures, so watch your back.",
-  "howToPlay": "Tap the die or Roll to roll it. If you can move more than one pawn, tap the raised pawn you want to move, or its numbered button. Roll a six to leave the yard. Land on an opponent to send it home, and bring all your pawns to the center with an exact roll.",
+  "howToPlay": "Tap the die, Roll, or press Space to roll it. If you can move more than one pawn, tap the raised pawn you want to move, or its numbered button on the scorecard beside the board. Pawns home for every seat sit top-centre, with whose turn it is; the mode and board settings sit top-left. Roll a six to leave the yard. Land on an opponent to send it home, and bring all your pawns to the center with an exact roll. Players (four or two) and pawns each (Quick 2 or Classic 4) are chosen above the mode cards and apply to every mode. Online, a mini ping sits bottom-left.",
   "controls": [
     {
       "input": "Tap die / Roll / Space",
@@ -11,15 +11,19 @@
     },
     {
       "input": "Tap a pawn / 1 – 4",
-      "action": "Move that pawn"
+      "action": "Move that pawn (or its numbered button beside the board)"
     },
     {
       "input": "Esc / P",
-      "action": "Pause"
+      "action": "Pause (Esc first exits fullscreen)"
     },
     {
       "input": "M",
       "action": "Sound on or off"
+    },
+    {
+      "input": "Red fullscreen button (top-right)",
+      "action": "Enter or exit fullscreen"
     }
   ],
   "tips": [
@@ -43,11 +47,15 @@
     },
     {
       "question": "Can I play Ludo online with a friend?",
-      "answer": "Yes. Choose Online, share the room code with a friend or start a quick match. You play red against yellow; on a four-player board the computer fills the other two yards."
+      "answer": "Yes. Choose Online, share the room code with a friend or start a quick match. You play red against yellow; on a four-player board the computer fills the other two yards. A mini ping bottom-left shows the connection delay."
     },
     {
       "question": "Can two people play on the same device?",
       "answer": "Yes. Choose 2 players: Player 1 is red and Player 2 is yellow, taking turns on the same board."
+    },
+    {
+      "question": "Can I play Ludo on my phone or tablet?",
+      "answer": "Yes. Tap the die to roll and tap a raised pawn to move it, in portrait and landscape. The red button top-right switches to fullscreen where the browser supports it."
     }
   ],
   "category": "Board",
